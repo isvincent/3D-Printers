@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>3D 印表機原理館</title>
+<meta name="description" content="走進可以旋轉的 3D 工坊，看懂 3D 印表機怎麼把檔案變成實物。二十個單元，中文語音導覽，可以親手操作。">
+<meta name="theme-color" content="#17303c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="3D 印表機原理館">
+<meta property="og:title" content="3D 印表機原理館">
+<meta property="og:description" content="二十個單元，看懂 3D 印表機怎麼把檔案變成實物。">
+<meta property="og:image" content="icons/cover.jpg">
+<meta property="og:type" content="website">
+<link rel="preload" href="fonts/kuan.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
+</head>
+<body class="intro">
+<div id="stage"></div>
+<div id="tags" aria-hidden="true"><svg></svg></div>
+
+<header id="top">
+  <button id="home" class="brand" type="button" title="回到全景（Home 鍵）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5M6.5 10v9.5h11V10"/></svg><span>回到全景</span></button>
+  <div class="tools">
+    <button id="bList" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>目錄</span></button>
+    <button id="bVoice" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6 11.5a6 6 0 0 0 12 0M12 17.5V21"/><path class="off" d="M4 4l16 16"/></svg><span>語音</span></button>
+    <button id="bSfx" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M4 4l16 16"/></svg><span>音效</span></button>
+    <button id="bSet" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>設定</span></button>
+  </div>
+</header>
+
+<main id="intro">
+  <h1>3D 印表機<br>原理館</h1>
+  <p>一臺放大二十倍的印表機，正在工坊中央一層一層往上印。走進去，看懂檔案怎麼變成實物。</p>
+  <div class="go"><button id="start" class="main" type="button">開始語音導覽</button><button id="free" type="button">自己逛逛</button></div>
+  <p class="hint">拖曳旋轉，滾輪或雙指縮放。點展區、機器和人物都有回應。</p>
+</main>
+
+<section id="panel" aria-live="polite" aria-label="導覽說明">
+  <div class="ph"><div><p class="un"></p><h2></h2></div><button id="fold" type="button" aria-expanded="true" aria-label="收合說明"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div>
+  <div class="pb"><p class="tx"></p><dl class="facts"></dl><div class="read"></div><div class="ctl"></div><div class="quiz"></div></div>
+</section>
+
+<nav id="layers" aria-label="單元層滑桿"><div class="tip" aria-hidden="true"></div></nav>
+
+<footer id="bar">
+  <button id="prev" type="button" aria-label="上一步"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button id="play" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p1" d="M8 5v14l11-7z"/><path class="p2" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg><span>自動導覽</span></button>
+  <div id="steps" role="group" aria-label="本單元步驟"></div>
+  <button id="next" type="button" aria-label="下一步"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+</footer>
+
+<aside id="card" role="status"><button type="button" aria-label="關閉">×</button><h3></h3><p></p></aside>
+
+<dialog id="dlgList"><form method="dialog"><h2>目錄</h2><button aria-label="關閉">×</button></form><ol></ol></dialog>
+<dialog id="dlgSet"><form method="dialog"><h2>設定</h2><button aria-label="關閉">×</button></form>
+  <label>導覽長度<select id="sTour"><option value="full">完整導覽，全部步驟</option><option value="short">精華導覽，每單元一步</option></select></label>
+  <label>語音<select id="sVoice"></select></label>
+  <label>語速<input id="sRate" type="range" min="0.7" max="1.5" step="0.05"><output></output></label>
+  <label>光線<select id="sSky"><option value="day">白天</option><option value="dusk">傍晚</option><option value="night">夜間</option></select></label>
+  <label>畫質<select id="sQ"><option value="0">自動調整</option><option value="1">省電</option><option value="2">標準</option><option value="3">精細</option></select></label>
+  <button id="sFull" type="button">切換全螢幕</button><button id="sInst" type="button" hidden>安裝到裝置</button>
+  <p class="note"></p>
+</dialog>
+
+<div id="load"><div class="lb"><div class="vase"></div><p>正在搭建工坊</p></div></div>
+<noscript>這個網站需要 JavaScript 與 WebGL 才能顯示 3D 場景。</noscript>
+<script src="vendor/gsap.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
