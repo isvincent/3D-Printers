@@ -1,0 +1,28 @@
+{
+  "id": "./",
+  "name": "3D 印表機原理館",
+  "short_name": "3D 印表機",
+  "description": "走進可以旋轉的 3D 工坊，看懂 3D 印表機怎麼把檔案變成實物。",
+  "lang": "zh-Hant-TW",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#dfeaee",
+  "theme_color": "#17303c",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "icons/cover.jpg", "sizes": "1200x630", "type": "image/jpeg", "form_factor": "wide" },
+    { "src": "icons/phone.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow" }
+  ],
+  "shortcuts": [
+    { "name": "切片", "url": "./#slice/1" },
+    { "name": "熱端剖面", "url": "./#hotend/1" }
+  ]
+}

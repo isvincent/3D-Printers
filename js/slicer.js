@@ -65,12 +65,18 @@ function gyroid(polys, z, gap, out) {
   }
 }
 
+// 凸包：裙邊繞著外側走，凹角才不會自己交叉
+function hull(p) {
+  const s = [...p].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (L) => { const h = []; for (const q of L) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (q[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (q[0] - h.at(-2)[0]) <= 1e-9) h.pop(); h.push(q); } h.pop(); return h; };
+  const h = [...half(s), ...half(s.reverse())], area = (L) => L.reduce((a, q, i) => { const r = L[(i + 1) % L.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0); return Math.sign(area(h)) === Math.sign(area(p)) ? h : h.reverse();
+}
+
 export function slice(name, o = {}) {
   o = { lh: 0.07, lw: 0.11, walls: 2, infill: 0.15, pattern: 'grid', top: 3, bottom: 3, support: true, skirt: true, ...o };
   const S = typeof name === 'string' ? SHAPES[name] : name, H = o.h || S.h, n = Math.max(1, Math.min(o.layers || 1e9, Math.round(H / o.lh))), layers = [];
   for (let i = 0; i < n; i++) {
     const z = (i + 0.5) * o.lh, polys = S.at(z), out = []; let core = [];
-    if (i === 0 && o.skirt) { const big = polys[0].length > 4 || polys.length === 1 ? offset(polys[0], -0.34) : null; if (big) for (let k = 0; k < 2; k++) out.push({ type: 'skirt', closed: true, pts: k ? offset(big, 0.1) : big }); }
+    if (i === 0 && o.skirt) { const big = polys[0].length > 4 || polys.length === 1 ? offset(hull(polys[0]), -0.34) : null; if (big) for (let k = 0; k < 2; k++) out.push({ type: 'skirt', closed: true, pts: k ? offset(big, 0.1) : big }); }
     if (S.support && o.support) { const sp = S.support(z); if (sp.length) scan(sp, i % 2 ? 0 : Math.PI / 2, i > Math.round(1.05 / o.lh) ? 0.16 : 0.3, out, 'support'); }
     for (const p of polys) {
       const rings = []; for (let w = 0; w < o.walls; w++) { const q = offset(p, o.lw * (0.5 + w)); if (q) rings.unshift({ type: w ? 'inner' : 'outer', closed: true, pts: q }); }

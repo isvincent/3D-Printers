@@ -19,6 +19,16 @@
 <meta property="og:type" content="website">
 <link rel="preload" href="fonts/kuan.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
+<script>
+// 檔案沒載完整時：先自動重試兩次，仍失敗就顯示重新載入按鈕
+addEventListener('error', function (e) {
+  var t = e.target; if (!t || !/^(SCRIPT|LINK)$/.test(t.tagName) || /icon|manifest/.test(t.rel || '') || /Tone/.test(t.src || '') || window.__fail) return; window.__fail = 1;
+  var n = 0; try { n = +sessionStorage.getItem('p3d-retry') || 0; sessionStorage.setItem('p3d-retry', n + 1); } catch (x) { n = 9; }
+  if (n < 2) return setTimeout(function () { location.reload(); }, 800 * (n + 1));
+  function show() { var p = document.querySelector('#load p'); if (!p) return; p.textContent = '有檔案沒有載入完成，請檢查網路後再試一次。'; var b = document.createElement('button'); b.type = 'button'; b.textContent = '重新載入'; b.onclick = function () { try { sessionStorage.removeItem('p3d-retry'); } catch (x) {} location.reload(); }; p.after(b); }
+  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', show) : show();
+}, true);
+</script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
 </head>
 <body class="intro">

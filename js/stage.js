@@ -10,13 +10,15 @@ export class Stage {
   constructor(el) {
     this.el = el; this.taps = []; this.ups = []; this.tags = []; this.idle = 0; this.time = 0; this.frame = 0; this.on = {};
     const r = (this.r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }));
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.localClippingEnabled = true;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.96; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.localClippingEnabled = true;
+    // 不透明物件由近到遠畫（預設先依材質分組），被大印表機遮住的部分就不必重複計算
+    r.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.material.id - b.material.id || a.id - b.id);
     el.append(r.domElement); r.domElement.setAttribute('aria-label', '3D 印表機原理館場景，可拖曳旋轉'); r.domElement.tabIndex = 0;
-    const s = (this.scene = new THREE.Scene()); s.fog = new THREE.Fog('#cfe2ec', 110, 260);
+    const s = (this.scene = new THREE.Scene()); s.fog = new THREE.Fog('#cfe2ec', 150, 330);
     const pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.55; pm.dispose();
     s.background = new THREE.Color('#cfe2ec');
     this.cam = new THREE.PerspectiveCamera(40, 1, 0.1, 500); this.cam.position.set(40, 34, 58);
-    const c = (this.ctl = new OrbitControls(this.cam, r.domElement)); c.enableDamping = true; c.dampingFactor = 0.09; c.minDistance = 0.7; c.maxDistance = 130; c.maxPolarAngle = Math.PI * 0.495; c.rotateSpeed = 0.62; c.zoomSpeed = 0.9; c.panSpeed = 0.8; c.zoomToCursor = false;
+    const c = (this.ctl = new OrbitControls(this.cam, r.domElement)); c.enableDamping = true; c.dampingFactor = 0.09; c.minDistance = 0.7; c.maxDistance = 170; c.maxPolarAngle = Math.PI * 0.495; c.rotateSpeed = 0.62; c.zoomSpeed = 0.9; c.panSpeed = 0.8; c.zoomToCursor = false;
     c.addEventListener('start', () => { this.idle = 0; this.tw?.kill(); this.tw = null; c.enabled = true; this.on.grab?.(); });
     this.hemi = new THREE.HemisphereLight('#eaf4fb', '#8c8a80', 1.0); s.add(this.hemi);
     const sun = (this.sun = new THREE.DirectionalLight('#fff3df', 2.7)); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.035; s.add(sun, sun.target);
@@ -32,7 +34,7 @@ export class Stage {
   // 介面遮住的區域（px）：把畫面中心移到露出的部分
   inset(l, r, t, b) { this.off.tx = -(l - r) / 2; this.off.ty = -(t - b) / 2; this.free = { w: this.w - l - r, h: this.h - t - b, l, t }; }
   // 依露出區域的長寬，決定鏡頭該退後多少
-  fitK() { const f = this.free || { w: this.w, h: this.h }; const a = f.w / Math.max(1, this.h), b = f.h / Math.max(1, this.h); return Math.max(1, 1.18 / Math.max(0.3, a), 0.82 / Math.max(0.35, b)); }
+  fitK() { const f = this.free || { w: this.w, h: this.h }; const a = f.w / Math.max(1, this.h), b = f.h / Math.max(1, this.h); return Math.max(1, 1.34 / Math.max(0.3, a), 0.82 / Math.max(0.35, b)); }
   fly(p, t, dur = 2, done) {
     this.tw?.kill(); const cam = this.cam, tg = this.ctl.target, k = this.fitK(), T = new THREE.Vector3(...t), P = new THREE.Vector3(...p).sub(T).multiplyScalar(k).add(T); if (P.y < 0.35) P.y = 0.35;
     const p0 = cam.position.clone(), t0 = tg.clone(), d = p0.distanceTo(P), hop = Math.min(9, Math.max(0, d - 10) * 0.22), o = { u: 0 };
@@ -80,7 +82,7 @@ export class Stage {
       const pin = t.group !== 'step', side = t.px < (L + R) / 2 ? -1 : 1; let x = pin ? t.px - t.bw / 2 : side < 0 ? t.px - t.bw - 26 : t.px + 26, y = pin ? t.py - t.bh - 8 : t.py - t.bh / 2 - 14;
       if (!pin && (x < L || x + t.bw > R)) x = side < 0 ? t.px + 26 : t.px - t.bw - 26; x = clamp(x, L, Math.max(L, R - t.bw));
       let tries = 0; const hit = () => box.find((q) => x < q[2] + 4 && x + t.bw > q[0] - 4 && y < q[3] + 3 && y + t.bh > q[1] - 3); let h; while ((h = hit()) && tries++ < 14) y = pin ? h[1] - t.bh - 4 : h[3] + 4;
-      if (pin ? tries > 2 : y + t.bh > B + 30) { this.#hide(t); continue; }
+      if (pin ? tries > 2 || y < f.t : y + t.bh > B + 30) { this.#hide(t); continue; }
       box.push([x, y, x + t.bw, y + t.bh]); if (t.y == null || !t.vis) { t.x = x; t.y = y; } t.x = damp(t.x, x, 14, dt); t.y = damp(t.y, y, 14, dt);
       t.el.style.transform = `translate(${t.x.toFixed(1)}px,${t.y.toFixed(1)}px)`; if (!t.vis) { t.vis = true; t.el.classList.add('on'); t.ln.style.display = ''; }
       const ex = t.x + t.bw / 2 < t.px ? t.x + t.bw : t.x, ey = t.y + t.bh / 2; t.ln.setAttribute('d', pin ? `M${t.px} ${t.y + t.bh}L${t.px} ${t.py}` : `M${ex.toFixed(1)} ${ey.toFixed(1)}L${t.px.toFixed(1)} ${t.py.toFixed(1)}m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0`);

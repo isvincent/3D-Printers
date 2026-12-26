@@ -1,8 +1,8 @@
 // 共用道具：工作桌、台座、小型印表機
 import { THREE, C, part } from '../kit.js';
 
-export const table = (b, w, d, x, z, h = 1.1, col = '#e6ebec') => { b.box(w, 0.1, d, x, h - 0.05, z, col, { rd: 0.04 }); b.box(w - 0.1, 0.03, d - 0.1, x, h - 0.12, z, C.steel); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(0.1, h - 0.1, 0.1, x + sx * (w / 2 - 0.15), (h - 0.1) / 2, z + sz * (d / 2 - 0.15), '#73838c', { m: 'satin' }); b.box(w - 0.3, 0.05, d - 0.3, x, 0.28, z, '#9aa8af'); };
-export const plinth = (b, w, d, h, x, z, col = '#e4e9ea') => { b.box(w, h, d, x, h / 2, z, col, { rd: 0.06 }); b.box(w + 0.02, 0.05, d + 0.02, x, h - 0.07, z, C.kapton); };
+export const table = (b, w, d, x, z, h = 1.1, col = '#d5dddf') => { b.box(w, 0.1, d, x, h - 0.05, z, col, { rd: 0.04 }); b.box(w - 0.1, 0.03, d - 0.1, x, h - 0.12, z, C.steel); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(0.1, h - 0.1, 0.1, x + sx * (w / 2 - 0.15), (h - 0.1) / 2, z + sz * (d / 2 - 0.15), '#73838c', { m: 'satin' }); b.box(w - 0.3, 0.05, d - 0.3, x, 0.28, z, '#9aa8af'); };
+export const plinth = (b, w, d, h, x, z, col = '#cfd8da') => { b.box(w, h, d, x, h / 2, z, col, { rd: 0.06 }); b.box(w + 0.02, 0.05, d + 0.02, x, h - 0.07, z, C.kapton); };
 export const spool = (b, x, y, z, col, r = 0.32, w = 0.2) => { b.cz(r * 0.86, w, x, y, z, col, { seg: 26 }); for (const s of [-1, 1]) b.cz(r, 0.025, x, y, z + (s * w) / 2, '#2a3338', { seg: 26 }); b.cz(r * 0.3, w + 0.04, x, y, z, '#c3ccd1', { seg: 14 }); };
 export const post = (b, x, z, h) => { b.cyl(0.05, 0.05, h, x, h / 2, z, C.ink, { seg: 10 }); b.cyl(0.26, 0.3, 0.06, x, 0.03, z, C.ink); };
 // 沿曲線流動的線材：貼圖條紋位移

@@ -31,7 +31,7 @@ const loadStations = async () => {
   const L = [['hall', 'hall'], ['printer', 'printer'], ['cad', 'digital', 'cad'], ['slice', 'digital', 'slicer'], ['board', 'digital', 'board'], ['extruder', 'extrude', 'extruder'], ['hotend', 'extrude', 'hotend'], ['motion', 'motion'], ['material', 'lab', 'material'], ['strength', 'lab', 'strength'], ['sla', 'resin'], ['sls', 'powder', 'sls'], ['metal', 'powder', 'metal'], ['jet', 'jet'], ['post', 'post'], ['fault', 'fault'], ['safety', 'safety'], ['app', 'app']];
   for (let i = 0; i < L.length; i++) {
     const [id, file, fn] = L[i]; progress((i + 1) / L.length); await breath();
-    try { const m = await import(`./stations/${file}.js`), p = id === 'printer' || id === 'hall' ? [0, 0, 0] : POS[id], G = new THREE.Group(); G.position.set(...p); stage.scene.add(G); S.st[id] = { ...{ do: {}, anchor: {} }, G, pos: new THREE.Vector3(...p) }; const r = (fn ? m[fn] : m.default)({ ...ctxBase, G, id }); Object.assign(S.st[id], r); if (id === 'printer') S.printer = r; if (id === 'app') { const H = S.st.hall.G; m.personQ.forEach((o) => { const q = new Person(H, o); stage.tap(q.mesh, () => talk(q)); }); } } catch (e) { errs.push(id + ': ' + e.stack); console.error(id, e); }
+    try { const m = await import(`./stations/${file}.js`).catch(() => new Promise((ok) => setTimeout(ok, 700)).then(() => import(`./stations/${file}.js?r=1`))), p = id === 'printer' || id === 'hall' ? [0, 0, 0] : POS[id], G = new THREE.Group(); G.position.set(...p); stage.scene.add(G); S.st[id] = { ...{ do: {}, anchor: {} }, G, pos: new THREE.Vector3(...p) }; const r = (fn ? m[fn] : m.default)({ ...ctxBase, G, id }); Object.assign(S.st[id], r); if (id === 'printer') S.printer = r; if (id === 'hall') G.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && !o.material.transparent) o.renderOrder = 1; }); if (id === 'app') { const H = S.st.hall.G; m.personQ.forEach((o) => { const q = new Person(H, o); stage.tap(q.mesh, () => talk(q)); }); } } catch (e) { errs.push(id + ': ' + e.stack); console.error(id, e); }
   }
 };
 const stOf = (u) => S.st[u.st || u.id] || S.st[u.id];
@@ -39,14 +39,14 @@ const stOf = (u) => S.st[u.st || u.id] || S.st[u.id];
 // ── 畫面配置 ──
 function layout() {
   const w = innerWidth, h = innerHeight; if (S.view === 'intro') { w > 820 || h < 520 ? stage.inset(Math.min(w * 0.36, 480), 0, 0, 0) : stage.inset(0, 0, 40, h * 0.42); return; }
-  const p = $('#panel').getBoundingClientRect(); if (w > 820 || (h < 520 && w > h)) stage.inset(p.right + 10, w > 820 ? 118 : 60, 56, h < 520 ? 0 : 20); else stage.inset(0, 0, 56, h - p.top);
+  const p = $('#panel').getBoundingClientRect(); if (w > 820 || (h < 520 && w > h)) stage.inset(p.right + 10, w > 820 ? 118 : 60, 56, h < 520 ? 0 : 20); else stage.inset(0, 48, 56, h - p.top); // 右側留給層滑桿
 }
 stage.on.resize = () => requestAnimationFrame(layout); new ResizeObserver(() => { if (S.view !== 'intro') layout(); }).observe($('#panel'));
 
 // ── 導覽 ──
 const pins = () => UNITS.filter((u) => u.id !== 'welcome').map((u) => { const b = u.id === 'bed' || u.id === 'layers' || u.id === 'sensor'; if (u.id === 'layers' || u.id === 'sensor') return null; const p = POS[u.id]; return { text: b ? '放大版印表機' : u.n, cls: 'pin', at: new THREE.Vector3(p[0], b ? 9 : u.id === 'app' ? 8.6 : p[2] < -10 ? 7.4 : 4.4, p[2] - (p[2] < -10 ? 3.6 : 0)), min: 20, fn: () => go(UNITS.indexOf(u), 0) }; }).filter(Boolean);
 function home(first) {
-  S.view = 'home'; stopAuto(); speech.stop(); stage.setTags([]); stage.setTags(pins(), 'pin'); const pt = innerWidth < innerHeight; stage.fly(pt ? [30, 44, 46] : [27, 31, 41], [4, 0, -2], first ? 0 : 2.2); S.st.printer?.do.idle();
+  S.view = 'home'; stopAuto(); speech.stop(); stage.setTags([]); stage.setTags(pins(), 'pin'); const pt = innerWidth < innerHeight; stage.fly(pt ? [31, 33, 27] : [25, 29, 39], pt ? [1, 0, 0] : [4, 0, -1], first ? 0 : 2.2); S.st.printer?.do.idle();
   $('.un').textContent = '全景'; $('#panel h2').textContent = '挑一個展區走進去'; $('.tx').textContent = '點場景中的標籤、右側的層滑桿，或打開目錄。按下自動導覽，會從上次停下的地方繼續。'; for (const q of ['.facts', '.read', '.ctl', '.quiz']) $(q).replaceChildren(); $('#steps').replaceChildren(); S.cur = null; marks(); history.replaceState(null, '', location.pathname + location.search); requestAnimationFrame(layout);
 }
 function go(ui, si = 0, o = {}) {
@@ -110,7 +110,7 @@ addEventListener('keydown', (e) => { if (e.target.closest?.('input,select,dialog
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.auto) { stopAuto(); } });
 
 // ── 光線 ──
-const SKY = { day: { bg: '#cfe2ec', sun: '#fff3df', si: 2.7, hs: '#eaf4fb', hg: '#8c8a80', hi: 0.72, env: 0.48, dir: [0.42, 0.78, 0.5] }, dusk: { bg: '#e8b48c', sun: '#ffb070', si: 2.5, hs: '#f2c8b0', hg: '#5e5a6a', hi: 0.8, env: 0.4, dir: [0.75, 0.42, 0.42] }, night: { bg: '#16263a', sun: '#9fc0ff', si: 0.7, hs: '#7f9fc8', hg: '#3a3a44', hi: 0.75, env: 0.32, dir: [-0.3, 0.85, 0.4] } };
+const SKY = { day: { bg: '#cfe2ec', sun: '#fff3df', si: 2.35, hs: '#eaf4fb', hg: '#8c8a80', hi: 0.72, env: 0.48, dir: [0.42, 0.78, 0.5] }, dusk: { bg: '#e8b48c', sun: '#ffb070', si: 2.5, hs: '#f2c8b0', hg: '#5e5a6a', hi: 0.8, env: 0.4, dir: [0.75, 0.42, 0.42] }, night: { bg: '#16263a', sun: '#9fc0ff', si: 0.7, hs: '#7f9fc8', hg: '#3a3a44', hi: 0.75, env: 0.32, dir: [-0.3, 0.85, 0.4] } };
 function sky(k) { S.sky = k; const s = SKY[k], c = stage; c.scene.background.set(s.bg); c.scene.fog.color.set(s.bg); c.sun.color.set(s.sun); c.sun.intensity = s.si; c.hemi.color.set(s.hs); c.hemi.groundColor.set(s.hg); c.hemi.intensity = s.hi; c.scene.environmentIntensity = s.env; c.sunDir.set(...s.dir).normalize(); c.shS = 0; }
 
 // ── 啟動 ──
@@ -120,11 +120,18 @@ const last = { t: performance.now() };
 function frame() {
   const now = performance.now(), dt = Math.min(0.12, (now - last.t) / 1000); last.t = now; const cam = stage.cam;
   for (const id in S.st) { const X = S.st[id]; if (!X.update) continue; const on = S.cur === X, d = cam.position.distanceTo(X.pos), near = clamp(1 - (d - 12) / 22); if (id === 'hall' || id === 'printer' || on || near > 0) X.update(dt, stage.time, on, near); }
-  for (const p of people) { const d = cam.position.distanceTo(p.mesh.getWorldPosition(tmp)); if (d < 26 || p.o.path || p.say > 0 || (stage.frame + p.o.lines.length) % 3 === 0) p.update(d < 26 || p.o.path ? dt : dt * 3, cam); }
+  hideFront();
+  for (const p of people) { const d = cam.position.distanceTo(p.mesh.getWorldPosition(tmp)); p.mesh.visible = !(S.view === 'unit' && p.say <= 0 && blocks(d)); if (d < 26 || p.o.path || p.say > 0 || (stage.frame + p.o.lines.length) % 3 === 0) p.update(d < 26 || p.o.path ? dt : dt * 3, cam); }
   stage.tick(dt); read(); if (S.view === 'intro') { S.ia = (S.ia ?? 0) + dt * 0.05; if (!stage.tw) { const a = 0.62 + Math.sin(S.ia) * 0.35, k = stage.fitK(); cam.position.set(Math.sin(a) * 27 * k, 13 * k, Math.cos(a) * 27 * k); stage.ctl.target.set(0, 3.4, 0); } }
 }
-const tmp = new THREE.Vector3(); progress(1);
+const tmp = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3();
+// 近看展品時，站在鏡頭正前方的人先隱藏，免得擋住
+function blocks(d) { const c = stage.cam.position, T = stage.ctl.target, D = c.distanceTo(T); if (d > D * 0.88 || D > 14) return false; t1.subVectors(T, c).divideScalar(D); t2.copy(tmp).setY(tmp.y + 1.3).sub(c); const a = t2.dot(t1); return a < 0.3 || Math.sqrt(Math.max(0, t2.lengthSq() - a * a)) < 0.32 * a + 0.35; }
+// 手機鏡頭退得較遠：夾在鏡頭與目前展區之間的其他展區先隱藏
+function hideFront() { const c = stage.cam.position, T = stage.ctl.target, D = Math.hypot(T.x - c.x, T.z - c.z), on = S.view === 'unit' && S.cur && S.cur !== S.st.hall && D < 34, ux = (T.x - c.x) / (D || 1), uz = (T.z - c.z) / (D || 1); for (const id in S.st) { const X = S.st[id]; if (id === 'hall' || id === 'app') continue; let v = true; if (on && X !== S.cur) { const x = X.pos.x - c.x, z = X.pos.z - c.z, a = x * ux + z * uz, r = id === 'printer' ? 5.2 : 3.6; v = !(a > -r && a < D - r - 1.5 && Math.abs(x * uz - z * ux) < r + 0.5 + Math.max(0, a) * 0.12); } X.G.visible = v; } }
+progress(1);
 for (const id in S.st) { try { S.st[id].update?.(0.016, 0, false, 1); } catch (e) { errs.push(id + ' update: ' + e.stack); console.error(id, e); } }
+try { sessionStorage.removeItem('p3d-retry'); } catch { /* 無痕模式 */ }
 frame(); stage.r.setAnimationLoop(frame); $('#load').classList.add('end'); setTimeout(() => $('#load').remove(), 800);
 const fromHash = () => { const m = location.hash.match(/^#([a-z]+)(?:\/(\d+))?/), i = m ? UNITS.findIndex((u) => u.id === m[1]) : -1; if (i >= 0) { go(i, (Number(m[2]) || 1) - 1, { dur: Q.has('fix') ? 0 : 2 }); return true; } return false; };
 addEventListener('hashchange', fromHash); if (!fromHash()) { S.u = Math.max(0, UNITS.findIndex((u) => !S.done.has(u.id))); }
